@@ -108,3 +108,9 @@ def test_hostname_pointing_to_private_ip_is_rejected(api, monkeypatch):
     r = api.post("/audit", json={"url": "https://internal.example.com"})
     assert r.status_code == 400
     assert "Private" in r.json()["error"]
+
+
+def test_api_docs_show_the_real_error_format(api):
+    responses = api.get("/openapi.json").json()["paths"]["/audit"]["post"]["responses"]
+    assert {"400", "422", "502"} <= set(responses)
+    assert "detail" not in str(responses["422"])

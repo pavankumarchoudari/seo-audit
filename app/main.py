@@ -14,6 +14,17 @@ class AuditRequest(BaseModel):
     url: str
     max_pages: int = config.DEFAULT_MAX_PAGES
 
+class ErrorResponse(BaseModel):
+    error: str
+
+
+# Tell /docs the real error format, otherwise it shows FastAPI's default 422 {"detail": [...]}.
+AUDIT_ERRORS = {
+    400: {"model": ErrorResponse, "description": "Invalid URL or max_pages"},
+    422: {"model": ErrorResponse, "description": "No HTML page to audit, or robots.txt blocks it"},
+    502: {"model": ErrorResponse, "description": "Site could not be reached"},
+}
+
 
 def get_client():
     """One HTTP client per request. Tests replace this with a fake website."""
@@ -44,7 +55,7 @@ def health():
     return {"status": "ok", "llm_configured": bool(config.GROQ_API_KEY)}
 
 
-@app.post("/audit")
+@app.post("/audit", responses=AUDIT_ERRORS)
 def audit(body: AuditRequest, client=Depends(get_client)):
     report = run_audit(body.url, client, max_pages=body.max_pages)
     report["id"] = storage.save_audit(report)
