@@ -1,0 +1,49 @@
+"""Crawler behaviour: what counts as internal, robots.txt, limits and odd servers."""
+from app.crawler import crawl, normalize
+from tests.conftest import fake_site, page
+
+
+def test_fragments_and_case_do_not_create_duplicate_pages():
+    assert normalize("HTTPS://Acme.com/About#team") == "https://acme.com/About"
+    assert normalize("https://acme.com") == "https://acme.com/"
+    assert normalize("mailto:hi@acme.com") is None
+
+
+def test_external_links_and_subdomains_are_not_crawled():
+    site = {"/": page('<a href="https://blog.acme-other.com/x">x</a><a href="https://www.acme.com/about">about</a>'),
+            "/about": page("<h1>About</h1>")}
+    # fake_site raises if anything outside acme.com is requested
+    result = crawl("https://acme.com/", fake_site(site))
+    assert [p.url for p in result.pages] == ["https://acme.com/", "https://www.acme.com/about"]
+
+
+def test_robots_txt_disallow_is_respected():
+    site = {"/robots.txt": "User-agent: *\nDisallow: /private",
+            "/": page('<a href="/private/x">secret</a><a href="/public">public</a>'),
+            "/public": page("<h1>Public</h1>")}
+    result = crawl("https://acme.com/", fake_site(site))
+    assert "https://acme.com/private/x" in result.blocked_by_robots
+    assert "https://acme.com/private/x" not in result.link_status
+
+
+def test_page_limit_still_status_checks_uncrawled_links():
+    links = "".join(f'<a href="/p{i}">p{i}</a>' for i in range(5))
+    site = {"/": page(links), **{f"/p{i}": page("<h1>p</h1>") for i in range(4)}}  # /p4 is a 404
+    result = crawl("https://acme.com/", fake_site(site), max_pages=2)
+    assert result.page_limit_hit
+    assert len(result.pages) == 2
+    assert result.link_status["https://acme.com/p4"] == 404   # checked even though not crawled
+
+
+def test_head_not_allowed_falls_back_to_get():
+    # Edge case: server answers HEAD with 405 but the page is fine with GET.
+    site = {"/": page('<a href="/report.pdf">pdf</a>'), "/report.pdf": page("pdf")}
+    result = crawl("https://acme.com/", fake_site(site, head_status={"/report.pdf": 405}))
+    assert result.link_status["https://acme.com/report.pdf"] == 200
+
+
+def test_pdf_links_are_checked_but_not_crawled_as_pages():
+    site = {"/": page('<a href="/brochure.pdf">pdf</a>'), "/brochure.pdf": page("pdf")}
+    result = crawl("https://acme.com/", fake_site(site))
+    assert [p.url for p in result.pages] == ["https://acme.com/"]
+    assert "https://acme.com/brochure.pdf" in result.link_status
