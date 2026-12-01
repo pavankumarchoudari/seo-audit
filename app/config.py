@@ -17,7 +17,7 @@ DB_PATH = os.getenv("DB_PATH", "audits.db")
 
 # LLM - only used to write the action list. If no key is set, a rule-based list is used instead.
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 LLM_RETRIES = 2            # extra tries when Groq says "busy" (429/503) or times out
 
