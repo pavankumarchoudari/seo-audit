@@ -157,9 +157,16 @@ def crawl(start_url: str, client: httpx.Client,
                 queue.append(link)
 
     # Status-check internal links that were found but not crawled as pages.
-    blocked = set(result.blocked_by_robots)
-    to_check = [link for link in result.link_sources
-                if link not in result.link_status and link not in blocked]
+    # robots.txt applies here too: on zerodha.com, /cdn-cgi/ is disallowed and returns 404 to bots,
+    # so checking it reported a "broken" link that works fine for visitors.
+    to_check = []
+    for link in result.link_sources:
+        if link in result.link_status or link in result.blocked_by_robots:
+            continue
+        if robots and not robots.can_fetch(config.USER_AGENT, link):
+            result.blocked_by_robots.append(link)
+            continue
+        to_check.append(link)
     for link in to_check[:max_link_checks]:
         result.link_status[link] = check_link(link, client)
     result.unchecked_links = max(0, len(to_check) - max_link_checks)

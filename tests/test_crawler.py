@@ -36,6 +36,18 @@ def test_robots_txt_disallow_is_respected():
     assert "https://acme.com/private/x" not in result.link_status
 
 
+def test_robots_txt_is_respected_for_leftover_link_checks_too():
+    # Seen on zerodha.com: /cdn-cgi/ is disallowed in robots.txt and 404s for bots,
+    # but it was still status-checked after the page limit and reported as broken.
+    site = {"/robots.txt": "User-agent: *\nDisallow: /cdn-cgi/",
+            "/": page('<a href="/about">about</a><a href="/cdn-cgi/l/email-protection">email</a>'),
+            "/about": page("<h1>About</h1>")}
+    result = crawl("https://acme.com/", fake_site(site), max_pages=1)
+    assert "https://acme.com/cdn-cgi/l/email-protection" not in result.link_status
+    assert "https://acme.com/cdn-cgi/l/email-protection" in result.blocked_by_robots
+    assert result.link_status["https://acme.com/about"] == 200
+
+
 def test_page_limit_still_status_checks_uncrawled_links():
     links = "".join(f'<a href="/p{i}">p{i}</a>' for i in range(5))
     site = {"/": page(links), **{f"/p{i}": page("<h1>p</h1>") for i in range(4)}}  # /p4 is a 404
