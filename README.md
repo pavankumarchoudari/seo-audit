@@ -70,7 +70,7 @@ python -m app.cli https://example.com --max-pages 30 --out reports/example
 
 The report has `overall_score`, the five `metrics` (each with `score`, `passed`, `summary`, `rule`, `details`), `action_list` (with `source`: `llm` or `fallback`) and `notes`.
 
-Errors always look like `{"error": "<one sentence>"}`:
+Errors always come back as one sentence, for example `{"error": "Only http and https URLs are supported, got 'ftp'"}`:
 
 | Status | When |
 |---|---|
