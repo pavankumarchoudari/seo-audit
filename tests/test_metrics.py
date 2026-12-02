@@ -77,7 +77,8 @@ def test_llm_output_is_validated(monkeypatch):
                         '{"metric":"h1","action":"Add one H1","why":"clarity"}]}')
     out = llm.action_list(failing)
     assert out["source"] == "llm"
-    assert out["items"] == [{"priority": 1, "metric": "h1", "action": "Add one H1", "why": "clarity"}]
+    assert out["items"][0] == {"priority": 1, "metric": "h1", "action": "Add one H1", "why": "clarity"}
+    assert "page_speed" not in [a["metric"] for a in out["items"]]
 
     # LLM returns garbage -> rule-based fallback, audit still works.
     monkeypatch.setattr(llm, "call_groq", lambda prompt: "Sure! Here are some tips...")
@@ -121,7 +122,6 @@ def test_bad_api_key_is_not_retried(monkeypatch):
     assert len(calls) == 1
 
 
-
 def test_llm_actions_about_unmeasured_things_are_dropped():
     # Real output seen in testing: the LLM talked about traffic and keywords the crawler never measured.
     raw = ('{"actions":['
@@ -129,3 +129,26 @@ def test_llm_actions_about_unmeasured_things_are_dropped():
            '{"metric":"title_meta","action":"Rewrite titles to 30-60 characters","why":"keyword-rich titles rank better"},'
            '{"metric":"h1","action":"Give each page one H1","why":"clearer topic"}]}')
     assert [a["metric"] for a in llm.validate_actions(raw)] == ["h1"]
+
+
+def test_failing_metric_skipped_by_llm_gets_a_rule_based_action(monkeypatch):
+    # Seen on zerodha.com: alt text failed but the LLM's only alt-text action was dropped.
+    monkeypatch.setattr(config, "GROQ_API_KEY", "test-key")
+    results = {name: {"score": 100.0, "passed": True, "summary": "", "rule": "", "details": []}
+               for name in config.WEIGHTS}
+    results["h1"].update(score=80.0, passed=False)
+    results["image_alt"].update(score=85.0, passed=False)
+    monkeypatch.setattr(llm, "call_groq", lambda prompt:
+                        '{"actions":[{"metric":"h1","action":"Give each page one H1","why":"clear topic"}]}')
+    out = llm.action_list(results)
+    assert [a["metric"] for a in out["items"]] == ["h1", "image_alt"]
+    assert [a["priority"] for a in out["items"]] == [1, 2]
+    assert out["note"] == "Rule-based actions added for: image_alt"
+
+
+def test_duplicate_titles_are_reported():
+    # Seen on zerodha.com: /pricing and /charges have the same title.
+    same = "Zerodha brokerage charges, fees & taxes on trading and investing"
+    result = metrics.title_meta(soup_pages(page("", title=same), page("", title=same), page("")))
+    assert result["duplicate_titles"] == [{"title": same, "pages": ["https://acme.com/0", "https://acme.com/1"]}]
+    assert "1 title(s) used on more than one page" in result["summary"]
