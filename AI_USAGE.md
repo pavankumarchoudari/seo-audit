@@ -2,14 +2,14 @@
 
 ## Tools I used
 
-- Claude (claude.ai): wrote the first version of the code, tests and docs. I added it to the repo in small commits and ran the tests before every commit. When I found a problem, I used it to help write the fix and a test for it.
+- Claude (claude.ai): generated the first version of the code and tests. I added it to the repo file by file, read each part and ran the tests before every commit. Then I ran the app on real sites myself and found the problems below; for each one I worked out the cause, and Claude helped me write the fix and a test. It also helped me turn my notes into these docs.
 - Groq (`openai/gpt-oss-120b`): only inside the app, to write the action list from my crawler's numbers.
 
 ## Where the AI was wrong, and how I noticed
 
 1. **Model that does not exist for my key.** The app kept showing the rule-based list. I ran the Groq call in the terminal and got `404 model_not_found` for `llama-3.3-70b-versatile`, the model Claude chose from Groq's docs. I listed the models my key can use and switched to `openai/gpt-oss-120b`. The page also did not show why it fell back, so I made it show the reason.
 
-2. **LLM making things up.** I ran renovuscapital.com three times. The LLM said "start with high-traffic pages like the homepage and portfolio" and "keyword-rich titles". My crawler does not know anything about traffic or keywords, and the prompt already said "use only these facts". Now the prompt is stricter and actions that mention traffic, keywords, backlinks or page speed are dropped.
+2. **LLM making things up.** I ran renovuscapital.com three times. The LLM said "start with high-traffic pages like the homepage and portfolio" and "keyword-rich titles". My crawler does not know anything about traffic or keywords, and the prompt already said "use only these facts". Now the prompt is stricter and actions that mention traffic, keywords, backlinks or page speed are dropped. That caused a new problem: on Zerodha the alt-text advice disappeared because it mentioned traffic. So now, if a metric is failing and the LLM gave no action for it, the app adds the rule-based action and says so on the page.
 
 3. **A link reported broken that works.** On zerodha.com the tool said `/cdn-cgi/l/email-protection` was a 404 on every page, and the LLM told the marketer to fix it. I opened View Source: it is the footer email link, hidden by Cloudflare and decoded by a script (`email-decode.min.js`) in the browser. Zerodha's robots.txt blocks `/cdn-cgi/`, but my crawler only followed robots.txt for pages, not for link checks. Fixed.
 
@@ -25,6 +25,6 @@ The overall score. I did it on a calculator: 81.6×25 + 100×25 + 78.9×15 + 86.
 
 ## With one more day
 
-- My traffic/keyword filter throws away the whole action. In my last Zerodha run the alt-text advice disappeared because of it. I would ask the LLM again instead.
-- Add a duplicate title check. `/pricing` and `/charges` on Zerodha have the same title and description, and my tool does not catch it.
-- The LLM advice changes every run (2, 3 or 5 actions for the same site).
+- My traffic/keyword filter throws away the whole LLM action. I fill the gap with a rule-based action, but asking the LLM again with the reason would give better advice.
+- The LLM advice changes every run (2, 3 or 5 actions for the same site), and it still says small wrong things like "add missing meta descriptions" when none are missing.
+- Handle sites that block bots (403 to the crawler but fine in a browser).
