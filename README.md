@@ -6,6 +6,8 @@ All numbers come from the crawler. The LLM only writes the advice text, and its 
 
 **Live demo:** https://pavankumar-seo-audit.streamlit.app/
 
+**Quick start:** `pip install -r requirements.txt`, put `GROQ_API_KEY=...` in `.env`, then `streamlit run streamlit_app.py`. Tests: `pytest` (45 tests).
+
 ## How the brief maps to the code
 
 | Brief asks for | Where |
@@ -19,7 +21,7 @@ All numbers come from the crawler. The LLM only writes the advice text, and its 
 | API returning JSON with clear errors | `app/main.py` |
 | Simple web page | `streamlit_app.py` |
 | Database | `app/storage.py` (SQLite, every audit saved) |
-| 5+ tests incl. invalid input and an edge case | `tests/` (43 tests) |
+| 5+ tests incl. invalid input and an edge case | `tests/` (45 tests) |
 
 ## Setup
 
@@ -83,8 +85,7 @@ Errors always look like `{"error": "<one sentence>"}`:
 pytest
 ```
 
-The tests use a fake website held in memory (`tests/conftest.py`), so they never use the internet and always give the same result. They cover: a full valid audit; invalid URLs, schemes, localhost, private IPs and a domain that points to a private IP; title/meta boundaries (29/30/60/61 and 69/70/160/161); non-English titles; robots.txt; the page limit; a server that rejects HEAD; PDFs; invalid JSON-LD; saving and reading audits; Groq being busy (retried) or the key being wrong (not retried); and the LLM returning junk or an invented metric. Some tests come from problems I found while running the app on real sites: `/products` and `/products/` counted as two pages, a robots.txt-blocked link reported as broken, LLM actions about traffic or keywords, notes explaining pages that could not be audited, and `/docs` showing the wrong error format.
-
+The tests use a fake website held in memory (`tests/conftest.py`), so they never use the internet and always give the same result. They cover: a full valid audit; invalid URLs, schemes, localhost, private IPs and a domain that points to a private IP; title/meta boundaries (29/30/60/61 and 69/70/160/161); non-English titles; robots.txt; the page limit; a server that rejects HEAD; PDFs; invalid JSON-LD; saving and reading audits; Groq being busy (retried) or the key being wrong (not retried); and the LLM returning junk or an invented metric. Some tests come from problems I found while running the app on real sites: `/products` and `/products/` counted as two pages, a robots.txt-blocked link reported as broken, LLM actions about traffic or keywords, a failing metric the LLM skipped, duplicate titles, notes explaining pages that could not be audited, and `/docs` showing the wrong error format.
 
 ## Architecture
 
@@ -147,4 +148,4 @@ The web page, the API and the CLI all call the same `run_audit()`, so they alway
 - One audit runs inside one request, so large crawls can take a minute or two.
 - On Streamlit Cloud the SQLite file is reset when the app restarts, so past audits there are not permanent.
 - The crawl is sequential with no delay between requests; fine for 100 pages, not for large crawls.
-- The LLM advice changes between runs (2 to 5 actions for the same site). If an action mentions traffic or keywords, the whole action is dropped, so sometimes useful advice is lost too.
+- The LLM advice changes between runs (2 to 5 actions for the same site). Actions that mention traffic or keywords are dropped; if that leaves a failing metric without advice, a rule-based action is added instead.
