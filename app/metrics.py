@@ -45,10 +45,21 @@ def title_meta(pages) -> dict:
             "meta_description": meta, "meta_length": len(meta), "meta_present": bool(meta), "meta_ok": meta_ok,
         })
     failing = sum(1 for d in details if not (d["title_ok"] and d["meta_ok"]))
+    # Same title on different pages confuses search engines about which page to show.
+    # Found on zerodha.com: /pricing and /charges share one title. Reported, not scored.
+    pages_by_title = {}
+    for d in details:
+        if d["title"]:
+            pages_by_title.setdefault(d["title"], []).append(d["page"])
+    duplicates = [{"title": t, "pages": p} for t, p in pages_by_title.items() if len(p) > 1]
+    summary = f"{failing} of {len(details)} pages fail the title or meta description rule"
+    if duplicates:
+        summary += f"; {len(duplicates)} title(s) used on more than one page"
     return {
         "score": percent(checks_passed, 2 * len(details)),
         "passed": failing == 0,
-        "summary": f"{failing} of {len(details)} pages fail the title or meta description rule",
+        "summary": summary,
+        "duplicate_titles": duplicates,
         "rule": f"Title {TITLE_MIN}-{TITLE_MAX} characters; meta description {META_MIN}-{META_MAX} characters",
         "details": details,
     }
