@@ -114,3 +114,12 @@ def test_api_docs_show_the_real_error_format(api):
     responses = api.get("/openapi.json").json()["paths"]["/audit"]["post"]["responses"]
     assert {"400", "422", "502"} <= set(responses)
     assert "detail" not in str(responses["422"])
+
+
+
+def test_notes_explain_pages_that_could_not_be_audited(api):
+    # /old is a 404, so 3 URLs are crawled but only 2 are audited. The notes must say why.
+    body = api.post("/audit", json={"url": "https://acme.com"}).json()
+    assert body["pages_crawled"] == 2
+    assert any("1 crawled URLs could not be audited" in n and "https://acme.com/old (404)" in n
+               for n in body["notes"])

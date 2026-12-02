@@ -68,8 +68,20 @@ def run_audit(url: str, client: httpx.Client, max_pages: int = config.DEFAULT_MA
 
     results = metrics.run_all(crawl)
     notes = []
+
     if crawl.page_limit_hit:
-        notes.append(f"Stopped after {max_pages} pages; the site has more. Results cover only crawled pages.")
+        notes.append(f"Stopped at the limit of {max_pages} URLs; the site has more. "
+                     f"{len(crawl.html_pages)} of them were HTML pages that could be audited.")
+    not_audited = [p for p in crawl.pages if p.html is None]
+    if not_audited:
+        examples = ", ".join(f"{p.url} ({p.status or p.error})" for p in not_audited[:5])
+        notes.append(f"{len(not_audited)} crawled URLs could not be audited "
+                     f"(error status, not HTML, or did not load): {examples}")
+    
+
+
+
+
     if crawl.blocked_by_robots:
         notes.append(f"{len(crawl.blocked_by_robots)} URLs skipped because robots.txt disallows them.")
     if crawl.unchecked_links:
