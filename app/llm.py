@@ -13,8 +13,6 @@ from app import config
 
 METRIC_NAMES = set(config.WEIGHTS)
 MAX_ACTIONS = 5
-
-
 # Things the crawler never measures. In testing, the LLM kept adding them anyway
 # ("start with high-traffic pages", "keyword-rich titles"), so actions mentioning them are dropped.
 UNMEASURED_WORDS = ("traffic", "keyword", "backlink", "page speed")
@@ -121,7 +119,21 @@ def action_list(metrics: dict) -> dict:
     prompt = PROMPT.format(findings=json.dumps(findings_for_prompt(metrics), indent=1),
                            n=MAX_ACTIONS, names=sorted(METRIC_NAMES))
     try:
-        return {"source": "llm", "items": validate_actions(call_groq(prompt))}
+        items = validate_actions(call_groq(prompt))
     except (httpx.HTTPError, ValueError, KeyError) as exc:   # json errors are ValueError too
         return {"source": "fallback", "items": fallback_actions(metrics),
                 "note": f"LLM failed ({type(exc).__name__}); used rule-based list"}
+    return add_missing_actions(items, metrics)
+
+
+def add_missing_actions(items: list[dict], metrics: dict) -> dict:
+    """Every failing metric must get an action. On zerodha.com image alt text was failing,
+    but the LLM's alt-text action was dropped (it talked about traffic), so the marketer got no
+    advice about it. Here the rule-based action is added for any failing metric the LLM skipped."""
+    covered = {item["metric"] for item in items}
+    extra = [a for a in fallback_actions(metrics) if a["metric"] not in covered]
+    merged = (items + extra)[:MAX_ACTIONS]
+    result = {"source": "llm", "items": [{**a, "priority": i + 1} for i, a in enumerate(merged)]}
+    if extra:
+        result["note"] = "Rule-based actions added for: " + ", ".join(a["metric"] for a in extra)
+    return result
