@@ -9,6 +9,16 @@ def test_fragments_and_case_do_not_create_duplicate_pages():
     assert normalize("mailto:hi@acme.com") is None
 
 
+
+def test_trailing_slash_does_not_create_duplicate_pages():
+    # Seen on zerodha.com: /products and /products/ were audited as two separate pages.
+    assert normalize("https://acme.com/products/") == normalize("https://acme.com/products")
+    site = {"/": page('<a href="/products">a</a><a href="/products/">b</a>'),
+            "/products": page("<h1>Products</h1>")}
+    result = crawl("https://acme.com/", fake_site(site))
+    assert [p.url for p in result.pages] == ["https://acme.com/", "https://acme.com/products"]
+
+
 def test_external_links_and_subdomains_are_not_crawled():
     site = {"/": page('<a href="https://blog.acme-other.com/x">x</a><a href="https://www.acme.com/about">about</a>'),
             "/about": page("<h1>About</h1>")}

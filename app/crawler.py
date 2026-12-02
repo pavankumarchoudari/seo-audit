@@ -51,13 +51,14 @@ def strip_www(host: str) -> str:
 
 
 def normalize(url: str) -> str | None:
-    """Remove #fragments, lowercase scheme/host, and give an empty path "/". None if not http(s)."""
+    """Remove #fragments, lowercase scheme/host, give an empty path "/", and drop a trailing "/"
+    (so /products and /products/ count as one page). None if not http(s)."""
     url, _fragment = urldefrag(url.strip())
     parts = urlparse(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return None
-    return parts._replace(scheme=parts.scheme.lower(), netloc=parts.netloc.lower(),
-                          path=parts.path or "/").geturl()
+    path = parts.path.rstrip("/") or "/"
+    return parts._replace(scheme=parts.scheme.lower(), netloc=parts.netloc.lower(), path=path).geturl()
 
 
 def is_internal(url: str, root_host: str) -> bool:
