@@ -125,6 +125,7 @@ The web page, the API and the CLI all call the same `run_audit()`, so they alway
 | Structured data (JSON-LD) | 20 | At least 80% of pages have valid JSON-LD |
 
 ### My three metrics
+I picked these three because each one can be measured exactly from the HTML, so the numbers are facts and not guesses, and each one is something a marketer can fix this week without a developer rebuilding the site. Structured data is also the signal the brief mentions for AI search (ChatGPT, Perplexity, Google AI Overviews). I did not pick page speed because it changes with network and location, so the same site would get a different score on every run, and I did not pick backlinks or traffic because my crawler cannot see them.
 
 **One H1 per page**
 - Why it matters: the H1 is the main heading. It tells Google, AI search tools and the visitor what the page is about. Many H1s or none makes the topic unclear.
