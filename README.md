@@ -26,7 +26,7 @@ All numbers come from the crawler. The LLM only writes the advice text, and its 
 Needs Python 3.10 or newer.
 
 ```bash
-git clone <this repo>
+git clone https://github.com/pavankumarchoudari/seo-audit.git
 cd seo-audit
 python -m venv .venv
 .venv\Scripts\activate          # Windows
@@ -85,7 +85,6 @@ pytest
 
 The tests use a fake website held in memory (`tests/conftest.py`), so they never use the internet and always give the same result. They cover: a full valid audit; invalid URLs, schemes, localhost, private IPs and a domain that points to a private IP; title/meta boundaries (29/30/60/61 and 69/70/160/161); non-English titles; robots.txt; the page limit; a server that rejects HEAD; PDFs; invalid JSON-LD; saving and reading audits; Groq being busy (retried) or the key being wrong (not retried); and the LLM returning junk or an invented metric.
 
-Before submitting: `python scripts/check_placeholders.py` fails if any doc still has template text.
 
 ## Architecture
 
