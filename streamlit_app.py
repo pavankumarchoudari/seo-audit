@@ -51,6 +51,8 @@ def show_report(report: dict):
         st.caption(source)
     if actions["source"] == "fallback" and actions.get("note"):
         st.warning(f"Why: {actions['note']}")
+    elif actions["source"] == "llm" and actions.get("note"):
+        st.caption(actions["note"])
     if actions["items"]:
         for item in actions["items"]:
             st.markdown(f"**{item['priority']}. {item['action']}**  \n{item['why']}")
