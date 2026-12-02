@@ -15,6 +15,15 @@ METRIC_NAMES = set(config.WEIGHTS)
 MAX_ACTIONS = 5
 
 
+# Things the crawler never measures. In testing, the LLM kept adding them anyway
+# ("start with high-traffic pages", "keyword-rich titles"), so actions mentioning them are dropped.
+UNMEASURED_WORDS = ("traffic", "keyword", "backlink", "page speed")
+
+
+def mentions_unmeasured(text: str) -> bool:
+    return any(word in text.lower() for word in UNMEASURED_WORDS)
+
+
 def findings_for_prompt(metrics: dict) -> dict:
     """A small summary for the LLM: score, pass/fail and up to 3 examples per metric.
     Sending every page would waste tokens and hit free-tier limits."""
@@ -28,6 +37,7 @@ def findings_for_prompt(metrics: dict) -> dict:
 PROMPT = """You are helping a marketing manager improve a website's SEO.
 Below are audit findings measured by a crawler. Use ONLY these facts.
 Do not invent numbers, pages or problems that are not in the findings.
+The crawler did NOT measure traffic, keywords, backlinks or page speed, so never mention them.
 
 Findings (JSON):
 {findings}
@@ -72,7 +82,8 @@ def validate_actions(raw: str) -> list[dict]:
     actions = []
     for item in data.get("actions", []) if isinstance(data, dict) else []:
         if (isinstance(item, dict) and item.get("metric") in METRIC_NAMES
-                and isinstance(item.get("action"), str) and item["action"].strip()):
+                and isinstance(item.get("action"), str) and item["action"].strip()
+                and not mentions_unmeasured(f"{item['action']} {item.get('why', '')}")):
             actions.append({"metric": item["metric"], "action": item["action"].strip(),
                             "why": str(item.get("why", "")).strip()})
     if not actions:

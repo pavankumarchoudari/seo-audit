@@ -119,3 +119,13 @@ def test_bad_api_key_is_not_retried(monkeypatch):
     with pytest.raises(httpx.HTTPStatusError):
         llm.call_groq("prompt", sleep=lambda s: None)
     assert len(calls) == 1
+
+
+
+def test_llm_actions_about_unmeasured_things_are_dropped():
+    # Real output seen in testing: the LLM talked about traffic and keywords the crawler never measured.
+    raw = ('{"actions":['
+           '{"metric":"image_alt","action":"Add alt text, starting with high-traffic pages","why":"x"},'
+           '{"metric":"title_meta","action":"Rewrite titles to 30-60 characters","why":"keyword-rich titles rank better"},'
+           '{"metric":"h1","action":"Give each page one H1","why":"clearer topic"}]}')
+    assert [a["metric"] for a in llm.validate_actions(raw)] == ["h1"]
