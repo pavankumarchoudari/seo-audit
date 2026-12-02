@@ -11,6 +11,7 @@
 - **`/products` and `/products/` are one page.** Zerodha's canonical tag confirms it, and counting it twice changed every metric.
 - **Length = characters** after removing extra spaces. Not bytes, not pixels. Missing title or meta = 0 = fail.
 - **`alt=""` is fine**, it is the right way to mark a decorative image. The same logo on every page is counted once.
+- **Duplicate titles** are reported but not scored. The brief fixes the title rule as a length rule, so I did not change the score, but a marketer should know.
 - **Overall score** is a weighted average. The two mandatory metrics get 25 each. Structured data 20 because the brief mentions AI search. H1 and alt text 15 each.
 - **LLM** is Groq `openai/gpt-oss-120b` because it is the chat model my free key can use. Its output must name one of my 5 metrics, and anything about traffic, keywords, backlinks or page speed is dropped.
 - **Input safety.** `example.com` gets `https://` added. localhost and private IPs (also domains that point to them) are blocked, since the app is public.
@@ -25,6 +26,6 @@
 
 ## Three choices I would revisit
 
-1. **Dropping whole LLM actions.** It removes the bad claim but also the useful advice with it. Asking the LLM again would be better.
+1. **Dropping whole LLM actions.** It removes the bad claim but also the useful advice with it. I fill the gap with the rule-based action for that metric, but asking the LLM again would be better.
 2. **Broken-link score as a percentage.** 1 broken link out of 200 still scores 99.5, which hides it. A fixed penalty per broken link may suit a marketer better.
 3. **The weights.** They are my judgement, not data. I would ask the marketing team what hurts them most.
