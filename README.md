@@ -6,10 +6,9 @@ All numbers come from the crawler. The LLM only writes the advice text, and its 
 
 **Live demo:** https://pavankumar-seo-audit.streamlit.app/
 
+**Demo video:** https://drive.google.com/file/d/1gpNpRk0xTFiSMckM8apED0jzLF4iuZ72/view?usp=sharing
 
-**Demo Video:** https://drive.google.com/file/d/1gpNpRk0xTFiSMckM8apED0jzLF4iuZ72/view?usp=sharing
-
-**Quick start:** `pip install -r requirements.txt`, put `GROQ_API_KEY=...` in `.env`, then `streamlit run streamlit_app.py`. Tests: `pytest` (45 tests).
+**Quick start:** `pip install -r requirements.txt`, put `GROQ_API_KEY=...` in `.env`, then `streamlit run streamlit_app.py`. Tests: `pytest` (46 tests).
 
 ## How the brief maps to the code
 
@@ -24,7 +23,7 @@ All numbers come from the crawler. The LLM only writes the advice text, and its 
 | API returning JSON with clear errors | `app/main.py` |
 | Simple web page | `streamlit_app.py` |
 | Database | `app/storage.py` (SQLite, every audit saved) |
-| 5+ tests incl. invalid input and an edge case | `tests/` (45 tests) |
+| 5+ tests incl. invalid input and an edge case | `tests/` (46 tests) |
 
 ## Setup
 
@@ -73,7 +72,7 @@ python -m app.cli https://example.com --max-pages 30 --out reports/example
 
 The report has `overall_score`, the five `metrics` (each with `score`, `passed`, `summary`, `rule`, `details`), `action_list` (with `source`: `llm` or `fallback`) and `notes`.
 
-Errors always come back as one sentence, for example `{"error": "Only http and https URLs are supported, got 'ftp'"}`:
+Errors always look like `{"error": "<one sentence>"}`:
 
 | Status | When |
 |---|---|
@@ -88,7 +87,7 @@ Errors always come back as one sentence, for example `{"error": "Only http and h
 pytest
 ```
 
-The tests use a fake website held in memory (`tests/conftest.py`), so they never use the internet and always give the same result. They cover: a full valid audit; invalid URLs, schemes, localhost, private IPs and a domain that points to a private IP; title/meta boundaries (29/30/60/61 and 69/70/160/161); non-English titles; robots.txt; the page limit; a server that rejects HEAD; PDFs; invalid JSON-LD; saving and reading audits; Groq being busy (retried) or the key being wrong (not retried); and the LLM returning junk or an invented metric. Some tests come from problems I found while running the app on real sites: `/products` and `/products/` counted as two pages, a robots.txt-blocked link reported as broken, LLM actions about traffic or keywords, a failing metric the LLM skipped, duplicate titles, notes explaining pages that could not be audited, and `/docs` showing the wrong error format.
+The tests use a fake website held in memory (`tests/conftest.py`), so they never use the internet and always give the same result. They cover: a full valid audit; invalid URLs, schemes, localhost, private IPs and a domain that points to a private IP; title/meta boundaries (29/30/60/61 and 69/70/160/161); non-English titles; robots.txt; the page limit; a server that rejects HEAD; PDFs; invalid JSON-LD; saving and reading audits; Groq being busy (retried) or the key being wrong (not retried); and the LLM returning junk or an invented metric. Some tests come from problems I found while running the app on real sites: `/products` and `/products/` counted as two pages, a robots.txt-blocked link reported as broken, Cloudflare's `/cdn-cgi/` email link reported as broken on Streamlit Cloud, LLM actions about traffic or keywords, a failing metric the LLM skipped, duplicate titles, notes explaining pages that could not be audited, and `/docs` showing the wrong error format.
 
 ## Architecture
 
@@ -128,6 +127,7 @@ The web page, the API and the CLI all call the same `run_audit()`, so they alway
 | Structured data (JSON-LD) | 20 | At least 80% of pages have valid JSON-LD |
 
 ### My three metrics
+
 I picked these three because each one can be measured exactly from the HTML, so the numbers are facts and not guesses, and each one is something a marketer can fix this week without a developer rebuilding the site. Structured data is also the signal the brief mentions for AI search (ChatGPT, Perplexity, Google AI Overviews). I did not pick page speed because it changes with network and location, so the same site would get a different score on every run, and I did not pick backlinks or traffic because my crawler cannot see them.
 
 **One H1 per page**
