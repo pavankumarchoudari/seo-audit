@@ -21,7 +21,7 @@ Once the AI was right: it said to fix "product and badge images" first, and thos
 
 ## What I checked without AI
 
-The overall score. I did it on a calculator: 81.6×25 + 100×25 + 78.9×15 + 86.9×15 + 89.5×20 = 8817, so 88.17, and the app shows 88.2. I also counted the homepage title from View Source: 64 characters, same as the app. The score is the first number a marketer looks at, so I wanted to check it myself and not just trust the code.
+The overall score. I did it on a calculator for two runs. Earlier run: 81.6×25 + 100×25 + 78.9×15 + 86.9×15 + 89.5×20 = 8817, so 88.17, and the app showed 88.2. The run in my demo video: 82.5×25 + 99.5×25 + 75×15 + 87.3×15 + 90×20 = 8784.5, so 87.8, same as the app. I also counted the homepage title from View Source: 64 characters, same as the app. The score is the first number a marketer looks at, so I wanted to check it myself and not just trust the code.
 
 ## With one more day
 
