@@ -8,6 +8,7 @@
 - **Broken link** = 4xx or 5xx after redirects. Timeouts are shown separately as "unreachable", not as broken, because the brief only says 4xx/5xx and a timeout can be my own network.
 - **HEAD then GET.** Links are checked with HEAD because it is fast. If HEAD gives an error I try GET, because some servers reject HEAD.
 - **Links after the page limit are still checked**, otherwise the limit would hide broken links.
+- **Cloudflare's `/cdn-cgi/` links are always skipped.** They are not the site's pages, and they 404 for bots but work in a browser. robots.txt alone was not enough, because on Streamlit Cloud it could not be read.
 - **`/products` and `/products/` are one page.** Zerodha's canonical tag confirms it, and counting it twice changed every metric.
 - **Length = characters** after removing extra spaces. Not bytes, not pixels. Missing title or meta = 0 = fail.
 - **`alt=""` is fine**, it is the right way to mark a decorative image. The same logo on every page is counted once.
