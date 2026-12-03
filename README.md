@@ -5,6 +5,7 @@ Enter a product website URL. The app crawls the site, measures 5 SEO metrics, gi
 All numbers come from the crawler. The LLM only writes the advice text, and its reply is checked before it is shown.
 
 **Live demo:** https://pavankumar-seo-audit.streamlit.app/
+**Demo Video:** https://drive.google.com/file/d/1gpNpRk0xTFiSMckM8apED0jzLF4iuZ72/view?usp=sharing
 
 **Quick start:** `pip install -r requirements.txt`, put `GROQ_API_KEY=...` in `.env`, then `streamlit run streamlit_app.py`. Tests: `pytest` (45 tests).
 
