@@ -2,7 +2,7 @@
 
 ## Tools I used
 
-- Claude (claude.ai): generated the first version of the code and tests. I added it to the repo file by file, read each part and ran the tests before every commit. Then I ran the app on real sites myself and found the problems below; for each one I worked out the cause, and Claude helped me write the fix and a test. It also helped me turn my notes into these docs.
+- Claude (claude.ai): generated the first version of the code and tests. I added it to the repo file by file, read each part and ran the tests before every commit. Then I ran the app on real sites myself and found the problems below; for each one I worked out the cause, and Claude helped me write the fix and a test. 
 - Groq (`openai/gpt-oss-120b`): only inside the app, to write the action list from my crawler's numbers.
 
 ## Where the AI was wrong, and how I noticed
