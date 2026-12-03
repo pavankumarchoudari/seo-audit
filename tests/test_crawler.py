@@ -9,7 +9,6 @@ def test_fragments_and_case_do_not_create_duplicate_pages():
     assert normalize("mailto:hi@acme.com") is None
 
 
-
 def test_trailing_slash_does_not_create_duplicate_pages():
     # Seen on zerodha.com: /products and /products/ were audited as two separate pages.
     assert normalize("https://acme.com/products/") == normalize("https://acme.com/products")
@@ -37,14 +36,24 @@ def test_robots_txt_disallow_is_respected():
 
 
 def test_robots_txt_is_respected_for_leftover_link_checks_too():
-    # Seen on zerodha.com: /cdn-cgi/ is disallowed in robots.txt and 404s for bots,
-    # but it was still status-checked after the page limit and reported as broken.
-    site = {"/robots.txt": "User-agent: *\nDisallow: /cdn-cgi/",
-            "/": page('<a href="/about">about</a><a href="/cdn-cgi/l/email-protection">email</a>'),
+    # Seen on zerodha.com: a robots.txt-blocked link was still status-checked after the
+    # page limit and reported as broken.
+    site = {"/robots.txt": "User-agent: *\nDisallow: /private/",
+            "/": page('<a href="/about">about</a><a href="/private/report">report</a>'),
             "/about": page("<h1>About</h1>")}
     result = crawl("https://acme.com/", fake_site(site), max_pages=1)
-    assert "https://acme.com/cdn-cgi/l/email-protection" not in result.link_status
-    assert "https://acme.com/cdn-cgi/l/email-protection" in result.blocked_by_robots
+    assert "https://acme.com/private/report" not in result.link_status
+    assert "https://acme.com/private/report" in result.blocked_by_robots
+    assert result.link_status["https://acme.com/about"] == 200
+
+
+def test_cloudflare_cdn_cgi_links_are_skipped_even_without_robots_txt():
+    # Seen in my demo on Streamlit Cloud: robots.txt could not be read there,
+    # so the cdn-cgi email link was reported as a broken 404 again.
+    site = {"/": page('<a href="/cdn-cgi/l/email-protection#abc">email</a><a href="/about">about</a>'),
+            "/about": page("<h1>About</h1>")}   # no robots.txt: it returns 404
+    result = crawl("https://acme.com/", fake_site(site))
+    assert not any("cdn-cgi" in link for link in result.link_status)
     assert result.link_status["https://acme.com/about"] == 200
 
 

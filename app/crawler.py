@@ -66,6 +66,13 @@ def is_internal(url: str, root_host: str) -> bool:
     return strip_www(host) == strip_www(root_host)
 
 
+def is_cloudflare_internal(url: str) -> bool:
+    """/cdn-cgi/ paths belong to Cloudflare, not the site. Its email-protection links 404 for bots
+    but work in a browser. robots.txt usually blocks them, but on Streamlit Cloud my crawler could not
+    read zerodha.com's robots.txt, so they were reported as broken again. Skip them always."""
+    return urlparse(url).path.startswith("/cdn-cgi/")
+
+
 def is_file(url: str) -> bool:
     return urlparse(url).path.lower().endswith(FILE_EXTENSIONS)
 
@@ -149,8 +156,8 @@ def crawl(start_url: str, client: httpx.Client,
 
         # Relative links are resolved against the URL after redirects.
         for link in extract_links(page.html, page.final_url or url):
-            if not is_internal(link, root_host):
-                continue  # external links are out of scope for this audit
+            if not is_internal(link, root_host) or is_cloudflare_internal(link):
+                continue  # external links and Cloudflare's own URLs are out of scope
             result.link_sources.setdefault(link, set()).add(url)
             if link not in queued and not is_file(link):
                 queued.add(link)
